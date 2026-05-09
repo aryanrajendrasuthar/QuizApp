@@ -43,6 +43,7 @@ export default function Quiz() {
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const startTimeRef = useRef<number>(Date.now());
+  const answersRef = useRef<SubmitAnswer[]>([]);
 
   const currentQuestion: Question | undefined = session?.questions[currentIndex];
   const isAnswered = selectedIndex !== null || feedback !== null;
@@ -89,8 +90,14 @@ export default function Quiz() {
     api
       .post(`/quiz/${id}/start`)
       .then((r) => {
-        setSession(r.data);
-        startTimer(r.data.timePerQuestion);
+        setSession({
+          sessionId: r.data.session._id,
+          quizId: r.data.session.quizId,
+          questions: r.data.questions,
+          timePerQuestion: r.data.session.timePerQuestion,
+          totalQuestions: r.data.session.totalQuestions,
+        });
+        startTimer(r.data.session.timePerQuestion);
       })
       .catch((err) => {
         toast.error(err.response?.data?.message || 'Failed to start quiz');
@@ -112,7 +119,9 @@ export default function Quiz() {
   };
 
   const recordAnswer = (questionId: string, selIdx: number, timeTaken: number) => {
-    setAnswers((prev) => [...prev, { questionId, selectedIndex: selIdx, timeTaken }]);
+    const next = [...answersRef.current, { questionId, selectedIndex: selIdx, timeTaken }];
+    answersRef.current = next;
+    setAnswers(next);
   };
 
   const handleAnswer = (optionIndex: number) => {
@@ -154,17 +163,16 @@ export default function Quiz() {
     setSubmitting(true);
     stopTimer();
     try {
-      const finalAnswers = answers;
       const res = await api.post(`/quiz/${id}/submit`, {
-        sessionId: session?.sessionId || '',
-        answers: finalAnswers,
+        sessionId: session?.sessionId,
+        answers: answersRef.current,
         lifelinesUsed: {
           fiftyFifty: fiftyFiftyUsed,
           skips: skipsUsed,
           hints: hintsUsed,
         },
       });
-      navigate(`/results/${id}`, { state: { results: res.data } });
+      navigate(`/results/${id}`, { state: { results: res.data.results } });
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } } };
       toast.error(e.response?.data?.message || 'Failed to submit quiz');
@@ -178,18 +186,12 @@ export default function Quiz() {
   const useFiftyFifty = () => {
     if (!currentQuestion || fiftyFiftyUsed || isAnswered) return;
     setFiftyFiftyUsed(true);
-    setFiftyFiftyUsed(true);
 
-    // We don't have correctIndex client-side (anti-cheat), so eliminate 2 random wrong-looking options
-    // We pick 2 of options 1-3 (non-first) to eliminate if option 0 isn't necessarily wrong
-    const indices = [0, 1, 2, 3];
-    const toEliminate: number[] = [];
-    const shuffled = indices.sort(() => Math.random() - 0.5);
-    for (const i of shuffled) {
-      if (toEliminate.length < 2) toEliminate.push(i);
-    }
-    setEliminatedOptions(toEliminate);
-    toast('50/50 used! Two wrong answers removed.', { icon: '✂️' });
+    // Pick 2 random indices to eliminate (indices 1-3, never index 0 as a safe default)
+    // Since correctIndex is not available client-side, we eliminate 2 of the last 3 options
+    const candidates = [1, 2, 3].sort(() => Math.random() - 0.5);
+    setEliminatedOptions(candidates.slice(0, 2));
+    toast('50/50 used! Two answers removed.', { icon: '✂️' });
   };
 
   const useSkip = () => {

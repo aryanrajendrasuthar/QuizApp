@@ -45,8 +45,16 @@ export interface Answer {
   pointsEarned: number;
 }
 
-export interface ProcessedAnswer extends Answer {
-  question: Question;
+export interface BackendAnswer {
+  questionId: string;
+  selectedIndex: number;
+  isCorrect: boolean;
+  timeTaken: number;
+  pointsEarned: number;
+  correctIndex: number;
+  explanation: string;
+  questionText: string;
+  options: string[];
 }
 
 export interface QuizSession {
@@ -61,14 +69,15 @@ export interface QuizResults {
   sessionId: string;
   score: number;
   maxPossibleScore: number;
+  correctCount: number;
+  totalQuestions: number;
   percentage: number;
-  timeTaken: number;
-  processedAnswers: ProcessedAnswer[];
   lifelinesUsed: {
     fiftyFifty: boolean;
     skips: number;
     hints: number;
   };
+  answers: BackendAnswer[];
 }
 
 export interface LeaderboardEntry {
@@ -82,7 +91,7 @@ export interface LeaderboardEntry {
 
 export interface Category {
   name: string;
-  count: number;
+  quizCount: number;
 }
 
 export interface AuthContextType {

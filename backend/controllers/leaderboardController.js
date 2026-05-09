@@ -11,10 +11,17 @@ const getLeaderboard = async (req, res) => {
 
       for (let i = 0; i < raw.length; i += 2) {
         const userId = raw[i];
-        const score = parseInt(raw[i + 1]);
-        const user = await User.findById(userId).select('username');
+        const totalScore = parseInt(raw[i + 1]);
+        const user = await User.findById(userId).select('username stats');
         if (user) {
-          entries.push({ rank: entries.length + 1, userId, username: user.username, score });
+          entries.push({
+            rank: entries.length + 1,
+            userId,
+            username: user.username,
+            totalScore,
+            totalQuizzes: user.stats.totalQuizzes,
+            averageScore: user.stats.averageScore,
+          });
         }
       }
 
@@ -37,7 +44,9 @@ const getLeaderboard = async (req, res) => {
       rank: i + 1,
       userId: u._id,
       username: u.username,
-      score: u.stats.totalScore,
+      totalScore: u.stats.totalScore,
+      totalQuizzes: u.stats.totalQuizzes,
+      averageScore: u.stats.averageScore,
     }));
 
     let myRank = null;

@@ -1,5 +1,5 @@
 import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { QuizResults, ProcessedAnswer } from '../types';
+import { QuizResults, BackendAnswer } from '../types';
 import toast from 'react-hot-toast';
 
 function getGrade(pct: number): { label: string; color: string; emoji: string } {
@@ -19,13 +19,11 @@ export default function Results() {
     return null;
   }
 
-  const { score, maxPossibleScore, processedAnswers, lifelinesUsed } = results;
-  const pct = maxPossibleScore > 0 ? Math.round((score / maxPossibleScore) * 100) : 0;
-  const grade = getGrade(pct);
-  const correct = processedAnswers.filter((a) => a.isCorrect).length;
+  const { score, maxPossibleScore, percentage, answers, lifelinesUsed, correctCount, totalQuestions } = results;
+  const grade = getGrade(percentage);
 
   const handleShare = () => {
-    const text = `I scored ${score}/${maxPossibleScore} (${pct}%) on QuizMaster! Can you beat me? 🎯`;
+    const text = `I scored ${score}/${maxPossibleScore} (${percentage}%) on QuizMaster! Can you beat me? 🎯`;
     if (navigator.share) {
       navigator.share({ title: 'QuizMaster Results', text });
     } else {
@@ -41,10 +39,10 @@ export default function Results() {
         <div className="text-6xl">{grade.emoji}</div>
         <h1 className={`text-3xl font-bold ${grade.color}`}>{grade.label}</h1>
         <div className="flex items-baseline justify-center gap-2">
-          <span className="text-6xl font-bold text-white tabular-nums">{pct}%</span>
+          <span className="text-6xl font-bold text-white tabular-nums">{percentage}%</span>
         </div>
         <p className="text-gray-400">
-          {score} / {maxPossibleScore} points · {correct} of {processedAnswers.length} correct
+          {score} / {maxPossibleScore} points · {correctCount} of {totalQuestions} correct
         </p>
       </div>
 
@@ -58,16 +56,16 @@ export default function Results() {
               cy="60"
               r="50"
               fill="none"
-              stroke={pct >= 75 ? '#22c55e' : pct >= 50 ? '#f59e0b' : '#ef4444'}
+              stroke={percentage >= 75 ? '#22c55e' : percentage >= 50 ? '#f59e0b' : '#ef4444'}
               strokeWidth="10"
               strokeLinecap="round"
               strokeDasharray={2 * Math.PI * 50}
-              strokeDashoffset={2 * Math.PI * 50 * (1 - pct / 100)}
+              strokeDashoffset={2 * Math.PI * 50 * (1 - percentage / 100)}
               style={{ transition: 'stroke-dashoffset 1s ease' }}
             />
           </svg>
           <span className="absolute inset-0 flex items-center justify-center text-2xl font-bold text-white">
-            {pct}%
+            {percentage}%
           </span>
         </div>
       </div>
@@ -75,11 +73,11 @@ export default function Results() {
       {/* Stats */}
       <div className="grid grid-cols-3 gap-4 text-center">
         {[
-          { label: 'Correct', value: correct, color: 'text-green-400' },
-          { label: 'Wrong', value: processedAnswers.length - correct, color: 'text-red-400' },
+          { label: 'Correct', value: correctCount, color: 'text-green-400' },
+          { label: 'Wrong', value: totalQuestions - correctCount, color: 'text-red-400' },
           {
             label: 'Lifelines',
-            value: (lifelinesUsed.fiftyFifty ? 1 : 0) + lifelinesUsed.skips + lifelinesUsed.hints,
+            value: (lifelinesUsed?.fiftyFifty ? 1 : 0) + (lifelinesUsed?.skips ?? 0) + (lifelinesUsed?.hints ?? 0),
             color: 'text-yellow-400',
           },
         ].map((stat) => (
@@ -94,7 +92,7 @@ export default function Results() {
       <section>
         <h2 className="text-lg font-bold text-white mb-4">Answer Breakdown</h2>
         <div className="space-y-3">
-          {processedAnswers.map((a: ProcessedAnswer, i: number) => (
+          {answers.map((a: BackendAnswer, i: number) => (
             <div
               key={i}
               className={`bg-navy-800 border rounded-xl p-4 space-y-2 ${
@@ -109,24 +107,22 @@ export default function Results() {
                 >
                   {a.isCorrect ? '✓' : '✗'}
                 </span>
-                <p className="text-sm text-white leading-snug">{a.question.text}</p>
+                <p className="text-sm text-white leading-snug">{a.questionText}</p>
               </div>
 
               <div className="pl-9 space-y-1 text-xs">
                 {a.selectedIndex >= 0 ? (
                   <p className={a.isCorrect ? 'text-green-400' : 'text-red-400'}>
-                    Your answer: {a.question.options[a.selectedIndex]}
+                    Your answer: {a.options[a.selectedIndex]}
                   </p>
                 ) : (
                   <p className="text-gray-500">Skipped / Timed out</p>
                 )}
-                {!a.isCorrect && a.question.correctIndex !== undefined && (
-                  <p className="text-green-400">
-                    Correct: {a.question.options[a.question.correctIndex]}
-                  </p>
+                {!a.isCorrect && a.correctIndex !== undefined && (
+                  <p className="text-green-400">Correct: {a.options[a.correctIndex]}</p>
                 )}
-                {a.question.explanation && (
-                  <p className="text-gray-400 italic">{a.question.explanation}</p>
+                {a.explanation && (
+                  <p className="text-gray-400 italic">{a.explanation}</p>
                 )}
                 <p className="text-gray-500">+{a.pointsEarned} pts · {a.timeTaken}s</p>
               </div>
@@ -141,7 +137,7 @@ export default function Results() {
           to="/"
           className="flex-1 text-center bg-navy-700 hover:bg-navy-600 border border-white/10 text-white py-3 rounded-xl transition-colors font-medium text-sm"
         >
-          Browse More Quizzes
+          Browse More
         </Link>
         <button
           onClick={handleShare}

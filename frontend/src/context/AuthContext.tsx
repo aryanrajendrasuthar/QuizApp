@@ -10,7 +10,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (token) {
+    const storedToken = localStorage.getItem('token');
+    if (storedToken) {
       api
         .get('/auth/me')
         .then((res) => setUser(res.data.user))
@@ -22,7 +23,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } else {
       setLoading(false);
     }
-  }, [token]);
+  }, []); // run once on mount to validate any stored token
 
   const login = async (email: string, password: string) => {
     const res = await api.post('/auth/login', { email, password });

@@ -46,7 +46,7 @@ export default function Admin() {
     }
     api
       .get('/quizzes/admin/all')
-      .then((r) => setQuizzes(r.data))
+      .then((r) => setQuizzes(r.data.quizzes || []))
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [user, navigate]);
@@ -97,7 +97,7 @@ export default function Admin() {
       toast.success('Quiz created successfully!');
       setTab('list');
       const r = await api.get('/quizzes/admin/all');
-      setQuizzes(r.data);
+      setQuizzes(r.data.quizzes || []);
       // Reset form
       setTitle('');
       setDescription('');

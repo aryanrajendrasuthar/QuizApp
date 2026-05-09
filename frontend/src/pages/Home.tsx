@@ -21,7 +21,7 @@ export default function Home() {
   useEffect(() => {
     api
       .get('/quizzes/categories')
-      .then((r) => setCategories(r.data))
+      .then((r) => setCategories(r.data.categories || []))
       .catch(() => {});
   }, []);
 
@@ -33,7 +33,7 @@ export default function Home() {
 
     api
       .get('/quizzes', { params })
-      .then((r) => setQuizzes(r.data))
+      .then((r) => setQuizzes(r.data.quizzes || []))
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [selectedCategory, searchQuery]);
@@ -109,7 +109,7 @@ export default function Home() {
           {categories.length > 0 ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
               {categories.map((cat) => (
-                <CategoryCard key={cat.name} name={cat.name} count={cat.count} />
+                <CategoryCard key={cat.name} name={cat.name} quizCount={cat.quizCount} />
               ))}
             </div>
           ) : (
